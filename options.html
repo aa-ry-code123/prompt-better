@@ -2,46 +2,75 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Prompt Polisher Settings</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt Polisher settings</title>
   <style>
-    body{font:14px/1.5 system-ui,sans-serif;width:640px;max-width:100%;margin:0 auto;padding:16px;color:#222;box-sizing:border-box}
-    h1{font-size:18px;margin:0 0 8px}
-    label{display:block;font-weight:600;margin:14px 0 6px}
-    input[type=text],input[type=password],textarea{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:6px;font:inherit}
-    textarea{font-family:ui-monospace,monospace;font-size:12px}
-    #template{min-height:300px}#fixTemplate{min-height:110px}
-    .row{display:flex;gap:8px;align-items:center;margin-top:14px}.row label{margin:0;font-weight:400}
-    .hint{color:#666;font-size:12px}
-    button{margin-top:14px;margin-right:8px;padding:8px 16px;border-radius:6px;border:1px solid #222;background:#222;color:#fff;cursor:pointer}
-    button.secondary{background:#fff;color:#222}
-    #status,#keyStatus{color:#2a7a2a}.bad{color:#b00020!important}
+    :root{--fg:#1f1f1f;--muted:#5f6368;--line:#dadce0;--bg:#fff;--card:#f8f9fa;--accent:#1a73e8;--ok:#188038;--bad:#c5221f}
+    @media (prefers-color-scheme:dark){:root{--fg:#e8eaed;--muted:#9aa0a6;--line:#3c4043;--bg:#202124;--card:#292a2d;--accent:#8ab4f8;--ok:#81c995;--bad:#f28b82}}
+    *{box-sizing:border-box}
+    body{font:14px/1.5 system-ui,sans-serif;width:600px;max-width:100%;margin:0 auto;padding:16px;color:var(--fg);background:var(--bg)}
+    h1{font-size:18px;margin:0 0 4px}
+    h2{font-size:14px;margin:20px 0 4px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px}
+    label{display:block;font-weight:600;margin:12px 0 4px}
+    input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--fg);background:var(--bg)}
+    input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+    textarea{font:12px/1.45 ui-monospace,monospace;resize:vertical}
+    #template{min-height:280px}#fixTemplate{min-height:110px}
+    .hint{color:var(--muted);font-size:12px;margin:2px 0 0}
+    .keyrow{display:flex;gap:6px}.keyrow input{flex:1}
+    button{padding:8px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font:600 13px system-ui,sans-serif;cursor:pointer}
+    button.secondary{background:transparent;color:var(--accent)}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+    .status{font-size:13px;color:var(--ok)}.status.bad{color:var(--bad)}
+    ol{margin:4px 0 0;padding-left:20px}
+    kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
   </style>
 </head>
 <body>
   <h1>✨ Prompt Polisher</h1>
-  <div class="hint">Type your task in any chat box and press Ctrl+P (Cmd+P on Mac). Gemini sharpens it, your rules are added, and the result is pasted back. With no key, the rules are still added. The first message in a chat becomes the full rules prompt; later messages become fix requests. Start a message with /full or /fix to override.</div>
+  <p class="hint">Write a rough prompt in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). Gemini turns it into a clear spec, your rules are wrapped around it, and the result is pasted back for you to send.</p>
 
-  <label for="apiKey">Gemini API key (free)</label>
-  <input id="apiKey" type="password" placeholder="AIza..." autocomplete="off">
-  <div class="hint">Get a free key at aistudio.google.com/apikey. It's saved in this browser as soon as you paste it.</div>
-  <button id="test" class="secondary">Test key</button> <span id="keyStatus"></span>
+  <div class="card">
+    <label for="apiKey">Gemini API key</label>
+    <div class="keyrow">
+      <input id="apiKey" type="password" placeholder="AQ.… or AIza…" autocomplete="off" spellcheck="false">
+      <button id="toggleKey" class="secondary" type="button" aria-label="Show key">Show</button>
+    </div>
+    <p class="hint">Free from <b>aistudio.google.com/apikey</b>. It saves as soon as you paste it and stays only in this browser.</p>
+    <div class="actions">
+      <button id="test" type="button">Test key</button>
+      <span id="keyStatus" class="status" role="status"></span>
+    </div>
 
-  <label for="model">Gemini model</label>
-  <input id="model" type="text">
-  <div class="hint">If this model isn't available, the extension picks a working Flash model for you.</div>
+    <label for="model">Model</label>
+    <input id="model" type="text" spellcheck="false">
+    <p class="hint">Default: gemini-flash-latest, which is fast and on the free tier. If your key can't use the model, the extension switches to a Flash model it can.</p>
+  </div>
 
-  <label for="id">Participant ID</label>
-  <input id="id" type="text">
+  <h2>How it decides what to paste</h2>
+  <ol class="hint">
+    <li>In a <b>new chat</b>, you get the full rules prompt with your task in it.</li>
+    <li>In a chat that's <b>already going</b>, your lines become a numbered fix request.</li>
+    <li>Start with <kbd>/full</kbd> or <kbd>/fix</kbd> to choose yourself. Click <b>Undo</b> in the pop-up to get your text back.</li>
+  </ol>
 
-  <label for="template">Rules template (first message) uses {ID} and {TASK}</label>
-  <textarea id="template"></textarea>
+  <div class="card">
+    <label for="id">Participant ID</label>
+    <input id="id" type="text" spellcheck="false">
 
-  <label for="fixTemplate">Fix template (follow-up messages) uses {ID} and {FIXES}</label>
-  <textarea id="fixTemplate"></textarea>
+    <label for="template">Rules prompt (new chat): use {ID} and {TASK}</label>
+    <textarea id="template" spellcheck="false"></textarea>
 
-  <button id="save">Save</button>
-  <button id="reset" class="secondary">Reset to default</button>
-  <span id="status"></span>
+    <label for="fixTemplate">Fix request (same chat): use {ID} and {FIXES}</label>
+    <textarea id="fixTemplate" spellcheck="false"></textarea>
+
+    <div class="actions">
+      <button id="save" type="button">Save</button>
+      <button id="reset" class="secondary" type="button">Reset rules to default</button>
+      <span id="status" class="status" role="status"></span>
+    </div>
+  </div>
 
   <script src="rules.js"></script>
   <script src="options.js"></script>
