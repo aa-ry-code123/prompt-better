@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Prompt Polisher Settings</title>
+  <style>
+    body{font:14px/1.5 system-ui,sans-serif;width:640px;max-width:100%;margin:0 auto;padding:16px;color:#222;box-sizing:border-box}
+    h1{font-size:18px;margin:0 0 8px}
+    label{display:block;font-weight:600;margin:14px 0 6px}
+    input[type=text],input[type=password],textarea{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:6px;font:inherit}
+    textarea{font-family:ui-monospace,monospace;font-size:12px}
+    #template{min-height:300px}#fixTemplate{min-height:110px}
+    .row{display:flex;gap:8px;align-items:center;margin-top:14px}.row label{margin:0;font-weight:400}
+    .hint{color:#666;font-size:12px}
+    button{margin-top:14px;margin-right:8px;padding:8px 16px;border-radius:6px;border:1px solid #222;background:#222;color:#fff;cursor:pointer}
+    button.secondary{background:#fff;color:#222}
+    #status,#keyStatus{color:#2a7a2a}.bad{color:#b00020!important}
+  </style>
+</head>
+<body>
+  <h1>✨ Prompt Polisher</h1>
+  <div class="hint">Type your task in any chat box and press Ctrl+P (Cmd+P on Mac). Gemini sharpens it, your rules are added, and the result is pasted back. With no key, the rules are still added. The first message in a chat becomes the full rules prompt; later messages become fix requests. Start a message with /full or /fix to override.</div>
+
+  <label for="apiKey">Gemini API key (free)</label>
+  <input id="apiKey" type="password" placeholder="AIza..." autocomplete="off">
+  <div class="hint">Get a free key at aistudio.google.com/apikey. It's saved in this browser as soon as you paste it.</div>
+  <button id="test" class="secondary">Test key</button> <span id="keyStatus"></span>
+
+  <label for="model">Gemini model</label>
+  <input id="model" type="text">
+  <div class="hint">If this model isn't available, the extension picks a working Flash model for you.</div>
+
+  <label for="id">Participant ID</label>
+  <input id="id" type="text">
+
+  <label for="template">Rules template (first message) uses {ID} and {TASK}</label>
+  <textarea id="template"></textarea>
+
+  <label for="fixTemplate">Fix template (follow-up messages) uses {ID} and {FIXES}</label>
+  <textarea id="fixTemplate"></textarea>
+
+  <button id="save">Save</button>
+  <button id="reset" class="secondary">Reset to default</button>
+  <span id="status"></span>
+
+  <script src="rules.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
