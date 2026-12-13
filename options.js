@@ -1,28 +1,30 @@
 const $ = id => document.getElementById(id);
-const fields = ["apiKey", "model", "id", "template", "fixTemplate"];
+const texts = ["apiKey", "model", "rules"];
+const checks = ["research", "addFeatures", "autoSend"];
 const timers = {};
 
-function show(s) { fields.forEach(f => ($(f).value = s[f] || "")); }
+function show(s) {
+  texts.forEach(f => ($(f).value = s[f] || ""));
+  checks.forEach(f => ($(f).checked = !!s[f]));
+}
 function flash(el, msg, bad, keep) {
   clearTimeout(timers[el]);
   $(el).textContent = msg;
   $(el).classList.toggle("bad", !!bad);
   if (!bad && !keep) timers[el] = setTimeout(() => ($(el).textContent = ""), 3000);
 }
-function check() {
-  const missing = ["{TASK}"].filter(t => !$("template").value.includes(t))
-    .concat(["{FIXES}"].filter(t => !$("fixTemplate").value.includes(t)));
-  return missing.length ? `Your templates are missing ${missing.join(" and ")}.` : "";
-}
 
 chrome.storage.local.get(DEFAULTS, show);
 
-let saveTimer;
 ["apiKey", "model"].forEach(f => $(f).addEventListener("input", () => {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
+  clearTimeout(timers["in-" + f]);
+  timers["in-" + f] = setTimeout(() => {
     chrome.storage.local.set({ [f]: $(f).value.trim() }, () => flash("keyStatus", f === "apiKey" ? "Key saved" : "Model saved"));
   }, 250);
+}));
+
+checks.forEach(f => $(f).addEventListener("change", () => {
+  chrome.storage.local.set({ [f]: $(f).checked }, () => flash("status", "Saved"));
 }));
 
 $("toggleKey").addEventListener("click", () => {
@@ -48,14 +50,14 @@ $("test").addEventListener("click", () => {
 });
 
 $("save").addEventListener("click", () => {
-  const warn = check();
-  if (warn) return flash("status", warn, true);
+  if (!ruleList($("rules").value).length) return flash("status", "Add at least one rule.", true);
   const s = {};
-  fields.forEach(f => (s[f] = $(f).value.trim() || DEFAULTS[f]));
+  texts.forEach(f => (s[f] = $(f).value.trim() || DEFAULTS[f]));
+  checks.forEach(f => (s[f] = $(f).checked));
   chrome.storage.local.set(s, () => flash("status", "Saved"));
 });
 
 $("reset").addEventListener("click", () => {
-  ["id", "template", "fixTemplate"].forEach(f => ($(f).value = DEFAULTS[f]));
-  flash("status", "Defaults restored. Click Save to keep them.", false, true);
+  $("rules").value = DEFAULTS.rules;
+  flash("status", "Rules reset. Click Save to keep them.", false, true);
 });

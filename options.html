@@ -8,28 +8,28 @@
     :root{--fg:#1f1f1f;--muted:#5f6368;--line:#dadce0;--bg:#fff;--card:#f8f9fa;--accent:#1a73e8;--ok:#188038;--bad:#c5221f}
     @media (prefers-color-scheme:dark){:root{--fg:#e8eaed;--muted:#9aa0a6;--line:#3c4043;--bg:#202124;--card:#292a2d;--accent:#8ab4f8;--ok:#81c995;--bad:#f28b82}}
     *{box-sizing:border-box}
-    body{font:14px/1.5 system-ui,sans-serif;width:600px;max-width:100%;margin:0 auto;padding:16px;color:var(--fg);background:var(--bg)}
+    body{font:14px/1.5 system-ui,sans-serif;width:560px;max-width:100%;margin:0 auto;padding:16px;color:var(--fg);background:var(--bg)}
     h1{font-size:18px;margin:0 0 4px}
-    h2{font-size:14px;margin:20px 0 4px}
     .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px}
     label{display:block;font-weight:600;margin:12px 0 4px}
-    input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--fg);background:var(--bg)}
+    label:first-child{margin-top:0}
+    input[type=text],input[type=password],textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--fg);background:var(--bg)}
     input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-    textarea{font:12px/1.45 ui-monospace,monospace;resize:vertical}
-    #template{min-height:280px}#fixTemplate{min-height:110px}
+    textarea{min-height:90px;resize:vertical}
     .hint{color:var(--muted);font-size:12px;margin:2px 0 0}
     .keyrow{display:flex;gap:6px}.keyrow input{flex:1}
+    .check{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-weight:400}
+    .check input{margin-top:3px}
     button{padding:8px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font:600 13px system-ui,sans-serif;cursor:pointer}
     button.secondary{background:transparent;color:var(--accent)}
     .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
     .status{font-size:13px;color:var(--ok)}.status.bad{color:var(--bad)}
-    ol{margin:4px 0 0;padding-left:20px}
     kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
   </style>
 </head>
 <body>
   <h1>✨ Prompt Polisher</h1>
-  <p class="hint">Write a rough prompt in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). Gemini turns it into a clear spec, your rules are wrapped around it, and the result is pasted back for you to send.</p>
+  <p class="hint">Write your idea in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). Gemini analyzes it, researches the topic, adds features, applies your rules, makes it sound natural, then sends it for you.</p>
 
   <div class="card">
     <label for="apiKey">Gemini API key</label>
@@ -42,35 +42,29 @@
       <button id="test" type="button">Test key</button>
       <span id="keyStatus" class="status" role="status"></span>
     </div>
+  </div>
+
+  <div class="card">
+    <label for="rules">Your rules (one per line)</label>
+    <textarea id="rules" spellcheck="false"></textarea>
+    <p class="hint">These go into every prompt and are never broken.</p>
+
+    <label class="check"><input id="research" type="checkbox"> Research the topic with Google Search first</label>
+    <label class="check"><input id="addFeatures" type="checkbox"> Add useful new features</label>
+    <label class="check"><input id="autoSend" type="checkbox"> Send automatically after polishing</label>
 
     <label for="model">Model</label>
     <input id="model" type="text" spellcheck="false">
-    <p class="hint">Default: gemini-flash-latest, which is fast and on the free tier. If your key can't use the model, the extension switches to a Flash model it can.</p>
-  </div>
-
-  <h2>How it decides what to paste</h2>
-  <ol class="hint">
-    <li>In a <b>new chat</b>, you get the full rules prompt with your task in it.</li>
-    <li>In a chat that's <b>already going</b>, your lines become a numbered fix request.</li>
-    <li>Start with <kbd>/full</kbd> or <kbd>/fix</kbd> to choose yourself. Click <b>Undo</b> in the pop-up to get your text back.</li>
-  </ol>
-
-  <div class="card">
-    <label for="id">Participant ID</label>
-    <input id="id" type="text" spellcheck="false">
-
-    <label for="template">Rules prompt (new chat): use {ID} and {TASK}</label>
-    <textarea id="template" spellcheck="false"></textarea>
-
-    <label for="fixTemplate">Fix request (same chat): use {ID} and {FIXES}</label>
-    <textarea id="fixTemplate" spellcheck="false"></textarea>
+    <p class="hint">Default: gemini-flash-latest, which is fast and on the free tier. If your key can't use it, the extension switches to a Flash model that works.</p>
 
     <div class="actions">
       <button id="save" type="button">Save</button>
-      <button id="reset" class="secondary" type="button">Reset rules to default</button>
+      <button id="reset" class="secondary" type="button">Reset rules</button>
       <span id="status" class="status" role="status"></span>
     </div>
   </div>
+
+  <p class="hint">In a new chat, your idea becomes a full prompt. In a chat that's already going, your message becomes a clear follow-up. Start with <kbd>/full</kbd> or <kbd>/fix</kbd> to choose yourself.</p>
 
   <script src="rules.js"></script>
   <script src="options.js"></script>

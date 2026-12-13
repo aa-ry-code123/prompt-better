@@ -8,8 +8,6 @@
   load();
   chrome.storage.onChanged.addListener(load);
 
-  const fill = (tpl, map) => Object.keys(map).reduce((t, k) => t.split(`{${k}}`).join(map[k]), tpl);
-
   function clean(t) {
     t = t.replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     if (t) t = t[0].toUpperCase() + t.slice(1);
@@ -42,17 +40,13 @@
     else if (/^\/fix(\s|$)/i.test(text)) { mode = "fix"; text = text.replace(/^\/fix\s*/i, ""); }
     return { mode, text: clean(text) };
   }
-  function numbered(text) {
-    const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
-    if (lines.length && /^\d+[.)]\s/.test(lines[0])) return lines.join("\n");
-    return lines.map(l => l.replace(/^(\d+[.)]|[-*•])\s*/, "")).filter(Boolean).map((l, i) => `${i + 1}. ${l}`).join("\n");
+
+  function offline(mode, text) {
+    const rules = ruleList(S.rules).map(r => `- ${r}`).join("\n");
+    if (mode === "fix") return `${text}\n\nPlease send the complete updated code, and keep following these rules:\n${rules}`;
+    return `${text}\n\nPlease follow these rules:\n${rules}\n\nMake it clean, modern, responsive and fully working, and send the complete code.`;
   }
-  function assemble(mode, body) {
-    const id = (S.id || DEFAULTS.id || "ID").trim();
-    return mode === "full"
-      ? fill(S.template || DEFAULTS.template, { ID: id, TASK: body })
-      : fill(S.fixTemplate || DEFAULTS.fixTemplate, { ID: id, FIXES: numbered(body) });
-  }
+
   function ask(mode, text) {
     return new Promise(res => {
       const gone = { ok: false, error: "The extension was updated. Refresh this page and try again." };
@@ -94,6 +88,42 @@
     }
   }
 
+  const SEND_SELECTORS = [
+    "button.send-button", 'button[aria-label="Send message"]', 'button[aria-label="Send Message"]',
+    "#composer-submit-button", 'button[data-testid="send-button"]',
+    "run-button button", 'button[aria-label="Run"]', "button.run-button",
+    'button[aria-label*="send" i]', 'button[title*="send" i]', 'button[type="submit"]'
+  ];
+  const usable = b => b && b.isConnected && !b.disabled && b.getAttribute("aria-disabled") !== "true" && b.getClientRects().length > 0;
+  function findSend(el) {
+    for (let node = el.parentElement, depth = 0; node && depth < 12; node = node.parentElement, depth++) {
+      for (const sel of SEND_SELECTORS) {
+        const b = [...node.querySelectorAll(sel)].reverse().find(usable);
+        if (b) return b;
+      }
+    }
+    for (const sel of SEND_SELECTORS.slice(0, 8)) {
+      const b = [...document.querySelectorAll(sel)].find(usable);
+      if (b) return b;
+    }
+    return null;
+  }
+  function send(el) {
+    return new Promise(res => {
+      let tries = 0;
+      const attempt = () => {
+        const b = findSend(el);
+        if (b) { b.click(); return res(true); }
+        if (++tries < 30) return setTimeout(attempt, 100);
+        const opts = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
+        el.dispatchEvent(new KeyboardEvent("keydown", opts));
+        el.dispatchEvent(new KeyboardEvent("keyup", opts));
+        res(false);
+      };
+      setTimeout(attempt, 150);
+    });
+  }
+
   function showToast(msg, { undo, el, sticky, bad } = {}) {
     clearTimeout(toastTimer);
     toast?.remove();
@@ -112,14 +142,14 @@
       toast.appendChild(u);
     }
     document.documentElement.appendChild(toast);
-    if (!sticky) { const t = toast; toastTimer = setTimeout(() => t.remove(), bad ? 10000 : 7000); }
+    if (!sticky) { const t = toast; toastTimer = setTimeout(() => t.remove(), bad ? 10000 : 6000); }
   }
 
   function setBusy(on) {
     busy = on;
     if (!btn) return;
     btn.disabled = on;
-    btn.textContent = on ? "Enhancing…" : "✨ Enhance";
+    btn.textContent = on ? "Working…" : "✨ Enhance";
   }
 
   async function enhance(el) {
@@ -129,18 +159,26 @@
     setBusy(true);
     try {
       const { mode, text } = parse(raw);
-      if (!text) return showToast("Add your task after /full or /fix.");
-      let body = text, note, bad = false;
+      if (!text) return showToast("Add your prompt after /full or /fix.");
+      let out, note, tip = "", bad = false;
       if ((S.apiKey || "").trim()) {
-        showToast(mode === "full" ? "Gemini is analyzing your task…" : "Gemini is sharpening your fixes…", { sticky: true });
+        showToast(mode === "full"
+          ? (S.research ? "Analyzing, researching and polishing your prompt…" : "Analyzing and polishing your prompt…")
+          : "Polishing your follow-up…", { sticky: true });
         const r = await ask(mode, text);
-        if (r.ok) { body = r.text; note = mode === "full" ? "Done: task sharpened and rules added." : "Done: fix request ready."; }
-        else if (r.error === "NO_KEY") note = "Rules added. Add your Gemini API key in the extension to also sharpen the task.";
-        else { note = `Rules added without AI. ${r.error}`; bad = true; }
-      } else note = "Rules added. Add your Gemini API key in the extension to also sharpen the task.";
-      setText(el, assemble(mode, body));
-      if (mode === "full") markSent();
-      showToast(note, { undo: raw, el, bad });
+        if (r.ok) { out = r.text; note = "Prompt polished"; }
+        else if (r.error === "NO_KEY") { out = offline(mode, text); note = "Rules added"; tip = " Add your Gemini API key in the extension to polish with AI."; }
+        else { out = offline(mode, text); note = "Rules added without AI"; tip = ` ${r.error.replace(/\.$/, "")}.`; bad = true; }
+      } else { out = offline(mode, text); note = "Rules added"; tip = " Add your Gemini API key in the extension to polish with AI."; }
+      setText(el, out);
+      if (S.autoSend && !bad) {
+        const clicked = await send(el);
+        markSent();
+        showToast(`${note} and sent${clicked ? "" : " (pressed Enter)"}.${tip}`);
+      } else {
+        if (mode === "full") markSent();
+        showToast(`${note}.${tip} ${bad ? "Check it, then send." : "Review it, then send."}`, { undo: raw, el, bad });
+      }
     } catch (e) {
       showToast("Something went wrong: " + (e?.message || e), { bad: true });
     } finally {
@@ -154,7 +192,7 @@
     btn = document.createElement("button");
     btn.className = "pp-btn";
     btn.type = "button";
-    btn.title = "Enhance with Gemini and your rules (Ctrl+P)";
+    btn.title = "Polish with Gemini and your rules (Ctrl+P)";
     btn.textContent = "✨ Enhance";
     btn.addEventListener("mousedown", e => e.preventDefault());
     btn.addEventListener("click", () => enhance(target));

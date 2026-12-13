@@ -1,39 +1,45 @@
 # Prompt Polisher
 
-A Chrome extension for prompt-engineering competitions. Write a rough prompt in any chat box and press **Ctrl+P** (**⌘+P** on Mac). Gemini turns it into a clear spec, your rules are wrapped around it, and the result is pasted back for you to check and send.
+Write a rough idea in any AI chat box and press **Ctrl+P** (**⌘+P** on Mac). The extension then does all of this on its own:
 
-It works on Gemini, Google AI Studio, ChatGPT, Claude and any other site with a text box.
+1. **Analyzes** what you're asking for and who it's for.
+2. **Researches** the topic with Google Search: how the best sites of that kind work, and the real data or formulas they need.
+3. **Adds new features** that fit, without breaking your rules.
+4. **Applies your rules**, which by default are:
+   - Only a one-page website.
+   - Code only in vanilla HTML, CSS and JavaScript.
+5. **Polishes and humanizes** the prompt so it reads like a clear, natural brief from a person.
+6. **Sends it** for you.
+
+It works on Gemini, Google AI Studio, ChatGPT, Claude and other chat sites. It uses Google's free Gemini API.
 
 ## Install
 1. On this page, click **Code → Download ZIP** and unzip it.
 2. Open `chrome://extensions` and switch on **Developer mode**.
-3. Click **Load unpacked** and choose the unzipped folder, the one that contains `manifest.json`.
+3. Click **Load unpacked** and choose the unzipped folder, the one with `manifest.json` in it.
 
 ## Set up (once)
-1. The settings page opens on its own. You can also click the extension's icon to open it.
-2. Paste a free Gemini API key from **aistudio.google.com/apikey**. Both the new `AQ.` keys and the older `AIza` keys work. The key saves as soon as you paste it and stays only in your browser. It is never in this repo.
-3. Click **Test key**. You should see "✓ Key works with gemini-flash-latest".
+1. The settings page opens by itself. You can also click the extension's icon.
+2. Paste a free key from **aistudio.google.com/apikey**. Both `AQ.` and `AIza` keys work. The key saves as soon as you paste it and stays only in your browser. It is never in this repo.
+3. Click **Test key**.
+4. Optional: edit your rules (one per line), or turn research, new features or auto-send on or off.
 
 ## Use
-| You type | You get |
-|---|---|
-| A task in a **new chat**, e.g. `bmi calculator kg cm with category` | Your full rules prompt with your ID, and Gemini's sharpened spec of the task |
-| Fixes in a chat that's **already going**, one per line | A numbered fix request that asks for all 3 files in full again |
-| `/full …` or `/fix …` | That mode, wherever you are |
-
-- Click **Undo** in the pop-up to restore what you typed.
-- The **✨ Enhance** button above the text box does the same as Ctrl+P.
-- With no key, or if Gemini fails, your rules are still added and the pop-up says why.
+- **New chat:** type your idea, e.g. `bakery website with menu and order form`, and press Ctrl+P.
+- **Chat already going:** type what to fix or change and press Ctrl+P. It becomes a clear, polite follow-up that asks for the complete updated code and reminds the AI of your rules.
+- `/full …` or `/fix …` at the start of a message chooses the mode yourself.
+- If Gemini fails (for example, you've hit the free-tier limit), your rules are still added, but nothing is sent. Check the prompt, then send it yourself, or click **Undo**.
 - Ctrl+P is only taken over while your cursor is in a text box. Everywhere else it still prints.
 
 ## Troubleshooting
-- **401 ACCESS_TOKEN_TYPE_UNSUPPORTED:** Google is rejecting this key type for your account. Create a new key in AI Studio and paste it again.
-- **"Free-tier limit reached":** wait about a minute. The free tier allows a limited number of requests per minute.
+- **401 ACCESS_TOKEN_TYPE_UNSUPPORTED:** Google rejected this key type for your account. Create a new key in AI Studio.
+- **"Free-tier limit reached":** wait about a minute. Research uses Google Search, which has its own free daily limit. If you run out, turn research off in settings.
+- **Not sending on some site:** turn off auto-send and press the site's send button yourself.
 - **Nothing happens on a page that was already open:** refresh it after you install or update the extension.
 
 ## Files
 - `manifest.json`: the extension's setup
-- `rules.js`: the default rules prompt, fix template and settings
-- `background.js`: Gemini API calls, error messages and model fallback
-- `content.js` / `content.css`: Ctrl+P, the Enhance button and the pop-up on web pages
+- `rules.js`: the default rules and settings
+- `background.js`: the instructions sent to Gemini, the API calls, error messages and model fallback
+- `content.js` / `content.css`: Ctrl+P, the Enhance button, auto-send and the pop-up
 - `options.html` / `options.js`: the settings page
