@@ -29,7 +29,7 @@
 </head>
 <body>
   <h1>✨ Prompt Polisher</h1>
-  <p class="hint">Write your idea in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). Gemini analyzes it, researches the topic, adds features, applies your rules, makes it sound natural, then sends it for you.</p>
+  <p class="hint">Write your idea in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). Gemini analyzes it, researches the topic, adds features, describes an award-winning glass design, makes it sound natural and adds your rules at the end word for word. Then it sends it for you.</p>
 
   <div class="card">
     <label for="apiKey">Gemini API key</label>
@@ -47,10 +47,11 @@
   <div class="card">
     <label for="rules">Your rules (one per line)</label>
     <textarea id="rules" spellcheck="false"></textarea>
-    <p class="hint">These go into every prompt and are never broken.</p>
+    <p class="hint">These are added word for word to the end of every prompt. If Gemini suggests a framework or library, it is removed automatically.</p>
 
     <label class="check"><input id="research" type="checkbox"> Research the topic with Google Search first</label>
     <label class="check"><input id="addFeatures" type="checkbox"> Add useful new features</label>
+    <label class="check"><input id="glass" type="checkbox"> Glassmorphism design (frosted glass over a vivid background)</label>
     <label class="check"><input id="autoSend" type="checkbox"> Send automatically after polishing</label>
 
     <label for="model">Model</label>

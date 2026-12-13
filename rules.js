@@ -7,7 +7,8 @@ const DEFAULTS = {
   rules: DEFAULT_RULES,
   autoSend: true,
   research: true,
-  addFeatures: true
+  addFeatures: true,
+  glass: true
 };
 
 const ruleList = rules => (rules || DEFAULT_RULES).split(/\n+/).map(r => r.replace(/^\s*(\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean);

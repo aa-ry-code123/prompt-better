@@ -42,9 +42,14 @@
   }
 
   function offline(mode, text) {
-    const rules = ruleList(S.rules).map(r => `- ${r}`).join("\n");
+    const list = ruleList(S.rules);
+    const all = list.join(" ").toLowerCase();
+    if (/one[- ]?page|single[- ]?page|1[- ]page/.test(all)) list.push("Everything lives on one single HTML page: sections linked by in-page anchor navigation, with no extra pages, routes or page reloads.");
+    if (/vanilla|plain|pure/.test(all)) list.push("No frameworks, libraries, CDNs, build tools, external fonts or icon packs. Use system font stacks, inline SVG and emoji.");
+    const rules = list.map((r, i) => `${i + 1}. ${r}`).join("\n");
     if (mode === "fix") return `${text}\n\nPlease send the complete updated code, and keep following these rules:\n${rules}`;
-    return `${text}\n\nPlease follow these rules:\n${rules}\n\nMake it clean, modern, responsive and fully working, and send the complete code.`;
+    const glass = S.glass ? " Use a glassmorphism look: frosted glass panels (backdrop-filter blur 12–16px with the -webkit- prefix, translucent background, thin light border, soft shadow) floating over a vivid animated gradient, with solid fallbacks and readable 4.5:1 text contrast." : "";
+    return `${text}\n\nMake it look like an award-winning 2026 website: bold fluid typography, smooth scroll-reveal animations, a bento grid for features, a sticky nav bar, a dark/light toggle and polished hover micro-interactions.${glass} Keep it fast, responsive and accessible, and send the complete, working code.\n\nNon-negotiable rules (follow every one exactly):\n${rules}`;
   }
 
   function ask(mode, text) {
@@ -166,7 +171,7 @@
           ? (S.research ? "Analyzing, researching and polishing your prompt…" : "Analyzing and polishing your prompt…")
           : "Polishing your follow-up…", { sticky: true });
         const r = await ask(mode, text);
-        if (r.ok) { out = r.text; note = "Prompt polished"; }
+        if (r.ok) { out = r.text; note = r.fixed?.length ? `Prompt polished (removed ${r.fixed.join(", ")} to keep your rules)` : "Prompt polished"; }
         else if (r.error === "NO_KEY") { out = offline(mode, text); note = "Rules added"; tip = " Add your Gemini API key in the extension to polish with AI."; }
         else { out = offline(mode, text); note = "Rules added without AI"; tip = ` ${r.error.replace(/\.$/, "")}.`; bad = true; }
       } else { out = offline(mode, text); note = "Rules added"; tip = " Add your Gemini API key in the extension to polish with AI."; }

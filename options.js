@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const texts = ["apiKey", "model", "rules"];
-const checks = ["research", "addFeatures", "autoSend"];
+const checks = ["research", "addFeatures", "glass", "autoSend"];
 const timers = {};
 
 function show(s) {

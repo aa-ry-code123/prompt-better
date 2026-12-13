@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Prompt Polisher",
-  "version": "4.0.0",
-  "description": "Press Ctrl+P: Gemini analyzes your idea, researches it, adds features, applies your rules, humanizes the prompt and sends it.",
+  "version": "5.0.0",
+  "description": "Press Ctrl+P: Gemini turns your idea into an award-winning, glassmorphism website brief, guarantees your rules and sends it.",
   "permissions": [
     "storage"
   ],

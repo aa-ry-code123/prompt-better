@@ -5,11 +5,16 @@ Write a rough idea in any AI chat box and press **Ctrl+P** (**⌘+P** on Mac). T
 1. **Analyzes** what you're asking for and who it's for.
 2. **Researches** the topic with Google Search: how the best sites of that kind work, and the real data or formulas they need.
 3. **Adds new features** that fit, without breaking your rules.
-4. **Applies your rules**, which by default are:
+4. **Designs it like a 2025–2026 award winner.** The extension has a built-in playbook from researching glassmorphism and the top sites of 2025–2026 (Awwwards Sites of the Year: Lando Norris by OFF+BRAND and Messenger by abeto; Scout Motors; Bruno Simon's 2026 portfolio):
+   - **Glassmorphism done right:** frosted panels (`backdrop-filter: blur(12–16px) saturate(160–180%)` plus the `-webkit-` prefix) over a vivid animated gradient, thin light borders and soft shadows. Glass only on floating layers, never nested, with 4.5:1 text contrast, `@supports` fallbacks, and `prefers-reduced-transparency` and `prefers-contrast` support.
+   - **Award-site craft, in vanilla code:** bold fluid typography, scroll reveals with IntersectionObserver and CSS scroll-driven animations, bento grids, a sticky glass nav, pointer-tilt cards, a canvas background effect and tuned micro-interaction timings (100–250ms, never linear).
+   - **Fast and accessible:** LCP under 2.5s, INP under 200ms, CLS under 0.1, a skip link, focus rings, reduced-motion support and dark/light themes.
+5. **Applies your rules**, which by default are:
    - Only a one-page website.
    - Code only in vanilla HTML, CSS and JavaScript.
-5. **Polishes and humanizes** the prompt so it reads like a clear, natural brief from a person.
-6. **Sends it** for you.
+6. **Polishes and humanizes** the prompt so it reads like a clear, natural brief from a person.
+7. **Guarantees your rules.** Your rules are added word for word at the end of every prompt as "Non-negotiable rules". If Gemini mentions a framework or library (React, Tailwind, GSAP, Three.js, a CDN and so on), a second pass removes it before sending.
+8. **Sends it** for you.
 
 It works on Gemini, Google AI Studio, ChatGPT, Claude and other chat sites. It uses Google's free Gemini API.
 
@@ -22,7 +27,7 @@ It works on Gemini, Google AI Studio, ChatGPT, Claude and other chat sites. It u
 1. The settings page opens by itself. You can also click the extension's icon.
 2. Paste a free key from **aistudio.google.com/apikey**. Both `AQ.` and `AIza` keys work. The key saves as soon as you paste it and stays only in your browser. It is never in this repo.
 3. Click **Test key**.
-4. Optional: edit your rules (one per line), or turn research, new features or auto-send on or off.
+4. Optional: edit your rules (one per line), or turn research, new features, the glassmorphism design or auto-send on or off.
 
 ## Use
 - **New chat:** type your idea, e.g. `bakery website with menu and order form`, and press Ctrl+P.

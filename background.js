@@ -3,43 +3,95 @@ importScripts("rules.js");
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const TIMEOUT_MS = 60000;
 
+const GLASS = `GLASSMORPHISM (pure CSS, the way that works best):
+- Glass needs something colourful behind it: a vivid gradient background plus 2–3 large blurred colour blobs (position: fixed, behind everything, pointer-events: none) that drift slowly with a 15–25s CSS animation. Glass over a flat background looks like nothing.
+- Glass panel: background rgba(255,255,255,0.10–0.18) on dark themes or rgba(255,255,255,0.55–0.7) on light themes; backdrop-filter: blur(12px–16px) saturate(160%–180%) together with -webkit-backdrop-filter; 1px border rgba(255,255,255,0.18–0.3); border-radius 16–24px; a large, soft, low-opacity shadow; and a thin top highlight (inset 0 1px 0 rgba(255,255,255,0.25) or a ::before sheen gradient).
+- Use glass only on floating layers: sticky nav bar, hero card, feature cards, modals, tooltips. Never put glass inside glass, keep at most 2–3 glass layers on screen at once, and don't go above 16px blur (more costs GPU and looks the same).
+- Readability first: text on glass must reach 4.5:1 contrast against the worst background behind it; raise the panel opacity or add text-shadow 0 1px 3px rgba(0,0,0,0.3) if needed.
+- Fallbacks: give panels a near-opaque background (about 0.9 alpha) by default and lower it only inside @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))). Under @media (prefers-reduced-transparency: reduce) and (prefers-contrast: more), use solid backgrounds with no blur.
+- Only animate transform and opacity on glass; add will-change only while something is animating.
+- A "liquid glass" touch: a soft radial highlight that follows the pointer across cards, using CSS custom properties (--x, --y) set from a small JavaScript pointermove handler.`;
+
+const CRAFT = `WHAT THE BEST WEBSITES OF 2025–2026 DO (Awwwards Sites of the Year 2025: Lando Norris by OFF+BRAND and Messenger by abeto; Scout Motors, E-commerce of the Year; Bruno Simon's 2026 portfolio). Recreate their craft with plain HTML, CSS and JavaScript only:
+- One clear idea or story, and every visual and motion serves it. Nothing purely decorative.
+- Bold, expressive typography: a huge hero headline with fluid clamp() sizes and tighter letter-spacing at large sizes; one display style plus a calm body font from system font stacks; headline reveals with an overflow-hidden wrapper and a translateY child.
+- Cinematic scrolling: sections reveal on scroll with IntersectionObserver (stagger items by 50–100ms); CSS scroll-driven animations (animation-timeline: view()) inside @supports with a fallback; a thin scroll-progress bar; one pinned or sticky section whose content changes as you scroll.
+- Micro-interactions with the right timing: hover 100–150ms ease-out, button press 100ms, toggles 150–200ms, modals 200–250ms in and 150–200ms out. Never linear easing, never "transition: all", and animate only transform and opacity.
+- Depth without libraries: CSS 3D transforms (perspective plus pointer-driven card tilt), layered parallax with transform, and a lightweight canvas 2D effect (particles or flowing gradient) that pauses when off-screen or when the tab is hidden.
+- Layout: a bento grid for features (CSS grid, tile size reflects importance, stacks on mobile), generous whitespace, and a sticky glass nav bar with smooth anchor scrolling and the active section highlighted.
+- Personality: magnetic buttons or a subtle custom cursor accent on desktop only (@media (pointer: fine)), styled ::selection, thoughtful empty and success states.
+- Performance first: aim for LCP under 2.5s, INP under 200ms and CLS under 0.1. Set width and height on media, use loading="lazy", requestAnimationFrame for animation and passive scroll listeners.
+- Accessibility and SEO: semantic landmarks, one h1, a skip link, a label for every field, visible :focus-visible rings, 4.5:1 text contrast, full keyboard use, prefers-reduced-motion switches motion off, a dark/light toggle built on CSS custom properties that starts from prefers-color-scheme, plus a meta description and Open Graph tags.`;
+
+function hardRules(s) {
+  const list = ruleList(s.rules);
+  const all = list.join(" ").toLowerCase();
+  const extra = [];
+  if (/one[- ]?page|single[- ]?page|1[- ]page/.test(all)) extra.push("Everything lives on one single HTML page: sections linked by in-page anchor navigation, with no extra pages, routes or page reloads.");
+  if (/vanilla|plain|pure/.test(all)) extra.push("No frameworks, libraries, CDNs, build tools, external fonts or icon packs (no React, Vue, Tailwind, Bootstrap, jQuery, GSAP, Three.js and so on). Use system font stacks, inline SVG and emoji.");
+  return { list, extra };
+}
+
+function rulesBlock(s) {
+  const { list, extra } = hardRules(s);
+  return "Non-negotiable rules (follow every one exactly):\n" + list.concat(extra).map((r, i) => `${i + 1}. ${r}`).join("\n");
+}
+
 function systemPrompt(mode, s) {
-  const rules = ruleList(s.rules).map((r, i) => `${i + 1}. ${r}`).join("\n");
-  const voice = `Write it the way a thoughtful person would brief a skilled developer: natural, warm and specific, in the first person ("I want…", "Please make sure…"). Use short paragraphs, and a short list only where it really helps. Avoid robotic or AI-sounding filler words such as "delve", "elevate", "seamless", "robust", "cutting-edge" and "in today's world".`;
+  const { list, extra } = hardRules(s);
+  const rules = list.concat(extra).map((r, i) => `${i + 1}. ${r}`).join("\n");
+  const voice = `Write it the way a thoughtful person would brief a skilled developer: natural, warm and specific, in the first person ("I want…", "Please make sure…"). Avoid robotic or AI-sounding filler words such as "delve", "elevate", "seamless", "robust", "cutting-edge" and "in today's world".`;
   if (mode === "fix") {
     return `The user is in an ongoing chat with an AI that is building a website for them. They have written a rough follow-up message (fixes, changes or additions). Rewrite it into one clear, polished, human-sounding message.
 
 - Keep every issue and request the user mentioned, with their exact values and names. Add nothing they didn't ask for.
-- For each fix, say what is wrong now and exactly what it should do instead.
-- End by asking for the complete updated code (not partial snippets), and briefly remind it to keep following these rules:
+- For each fix, say what is wrong now and exactly what it should do instead, as a short numbered list.
+- End by asking for the complete updated code (not partial snippets).
+- Never suggest anything that breaks these rules:
 ${rules}
 - ${voice}
-- Write in the same language as the user.
-Output only the final message, ready to send. No preamble, no headings, no markdown symbols, no quotes around it.`;
+- Write in the same language as the user. Don't write a rules section; it is added automatically.
+Output only the final message, ready to send. No preamble, no markdown symbols, no quotes around it.`;
   }
   const steps = [
-    "Analyze the request: work out what the website is, who it is for and what the user really wants from it.",
-    s.research ? "Research: use Google Search to check how the best real websites of this kind work, what features users expect and any real data, formulas or standards the site needs. Use what you learn; don't mention the research or cite sources in the prompt." : null,
-    s.addFeatures ? "Add 3 to 5 genuinely useful features that fit the purpose and make the site stand out. They must never break or conflict with the rules or with what the user asked for." : null,
-    "Apply the rules: state every rule clearly in the prompt so the developer cannot miss it.",
+    "Analyze the request: what the website is, who it is for, and the one feeling or story it should deliver.",
+    s.research ? "Research: use Google Search to check how the best real websites of this kind work, what users expect, and any real data, formulas, prices or standards the site needs. Use what you learn; don't mention the research or cite sources." : null,
+    s.addFeatures ? "Add 3 to 5 genuinely useful features that fit the purpose and make the site stand out, all buildable with plain HTML, CSS and JavaScript on one page." : null,
+    "Describe the design and build quality using the playbook below. Pick what suits this site, and be concrete (colours, sections, motion, interactions), not generic.",
     `Polish and humanize: ${voice}`
   ].filter(Boolean).map((t, i) => `${i + 1}. ${t}`).join("\n");
-  return `You are an expert prompt writer. The user gives you a rough idea for a website. Turn it into one polished, ready-to-send prompt for an AI developer who will build it.
+  return `You are an expert prompt writer and award-winning web designer. The user gives you a rough idea for a website. Turn it into one polished, ready-to-send prompt for an AI developer who will build it.
 
 Work through these steps:
 ${steps}
 
-Rules the website must follow (never break, weaken or drop any of them):
+Rules the website must follow. Never break, weaken or work around any of them, and never suggest a framework, library, CDN, extra page or anything else that conflicts with them:
 ${rules}
 
-Also:
+${s.glass ? GLASS + "\n\n" : ""}${CRAFT}
+
+Shape of the prompt you write:
+- A short, warm opening paragraph: what to build, for whom, and the feel.
+- Then short labelled parts with plain-text labels like "Sections:", "Features:", "Look and feel:" and "Quality:", with short lines or numbered items under each.
 - Keep every detail the user gave (names, numbers, colours, wording) exactly.
-- Be specific about the layout, sections, content, interactions and edge cases, so the developer can build it right on the first try.
-- Ask for complete, working code.
+- Ask for complete, working code in one go.
+- Don't write a rules section at the end; it is added automatically.
 - Write in the same language as the user.
-Output only the final prompt. No preamble, no headings, no markdown symbols, no quotes around it.`;
+Output only the final prompt. No preamble, no markdown symbols (#, **), no quotes around it.`;
 }
 
+const BANNED = ["React", "Next.js", "Vue", "Nuxt", "Angular", "Svelte", "Tailwind", "Bootstrap", "jQuery", "GSAP", "ScrollTrigger", "Three.js", "Lenis", "Lottie", "Swiper", "AOS", "Anime.js", "Framer Motion", "Font Awesome", "Google Fonts", "CDN", "npm", "Webpack", "Vite", "TypeScript", "Sass", "SCSS"];
+const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function violations(text, s) {
+  const { list } = hardRules(s);
+  if (!/vanilla|plain|pure/i.test(list.join(" "))) return [];
+  const found = new Set();
+  for (const sentence of text.split(/(?<=[.!?\n])\s+/)) {
+    if (/\b(no|not|never|without|avoid|don't|do not|instead of|rather than|zero)\b/i.test(sentence)) continue;
+    for (const w of BANNED) if (new RegExp(`(^|[^\\w])${esc(w)}($|[^\\w])`, "i").test(sentence)) found.add(w);
+  }
+  return [...found];
+}
 function friendly(status, msg, reason) {
   const m = `${reason || ""} ${msg || ""}`;
   if (/ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(m)) return "Google rejected this key type (401 ACCESS_TOKEN_TYPE_UNSUPPORTED). Create a new key in AI Studio and paste it again.";
@@ -140,7 +192,19 @@ async function enhance(mode, text) {
   if (!key) throw new Error("NO_KEY");
   const sys = systemPrompt(mode, s);
   const search = mode === "full" && !!s.research;
-  return withFallback(key, (s.model || DEFAULTS.model).trim(), m => generate(key, m, sys, text, search));
+  const r = await withFallback(key, (s.model || DEFAULTS.model).trim(), m => generate(key, m, sys, text, search));
+  let out = r.text.replace(/\n*Non-negotiable rules[\s\S]*$/i, "").trim();
+  const bad = violations(out, s);
+  if (bad.length) {
+    try {
+      out = await generate(key, r.model, `You edit prompts so they obey these rules:\n${rulesBlock(s)}\nRemove or replace every mention of ${bad.join(", ")} with a plain HTML, CSS and JavaScript alternative. Change nothing else: keep the wording, voice, structure and every other detail. Output only the edited text, with no preamble and no rules section.`, out, false);
+      out = out.replace(/\n*Non-negotiable rules[\s\S]*$/i, "").trim();
+    } catch {}
+  }
+  const tail = mode === "fix"
+    ? `Please keep following these rules:\n${rulesBlock(s).split("\n").slice(1).join("\n")}`
+    : rulesBlock(s);
+  return { text: `${out}\n\n${tail}`, model: r.model, fixed: bad };
 }
 
 async function test(key, model) {
