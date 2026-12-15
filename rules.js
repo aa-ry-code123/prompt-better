@@ -2,14 +2,20 @@ const DEFAULT_RULES = `Only a one-page website.
 Code only in vanilla HTML, CSS and JavaScript.`;
 
 const DEFAULTS = {
+  provider: "gemini",
   apiKey: "",
   model: "gemini-flash-latest",
+  harborKey: "",
+  harborModel: "deepseek-v4.1-flash:free",
   rules: DEFAULT_RULES,
   autoSend: true,
   research: true,
   addFeatures: true,
   glass: true
 };
+
+const activeKey = s => ((s.provider === "harbor" ? s.harborKey : s.apiKey) || "").trim();
+const providerName = s => s.provider === "harbor" ? "Token Harbor" : "Gemini";
 
 const ruleList = rules => (rules || DEFAULT_RULES).split(/\n+/).map(r => r.replace(/^\s*(\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean);
 

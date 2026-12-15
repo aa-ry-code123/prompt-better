@@ -164,11 +164,14 @@
     let state = "done", detail = "";
     try {
       let out, ai = false;
-      if ((S.apiKey || "").trim()) {
+      if (activeKey(S)) {
         const r = await message({ type: "enhance", mode, text });
-        if (r.ok) { out = r.text; ai = true; if (r.fixed?.length) detail = `Removed ${r.fixed.join(", ")} to keep your rules.`; }
-        else detail = r.error === "NO_KEY" ? "No Gemini API key is saved." : r.error;
-      } else detail = "No Gemini API key is saved.";
+        if (r.ok) {
+          out = r.text; ai = true;
+          detail = `Polished with ${r.provider === "harbor" ? "Token Harbor" : "Gemini"} (${r.model}) in ${mode === "full" ? "3 steps: analyze, write, humanize" : "1 step"}${r.tokens ? `, ${r.tokens.toLocaleString()} tokens` : ""}.`;
+          if (r.fixed?.length) detail += ` Removed ${r.fixed.join(", ")} to keep your rules.`;
+        } else detail = r.error === "NO_KEY" ? `No ${providerName(S)} API key is saved.` : r.error;
+      } else detail = `No ${providerName(S)} API key is saved.`;
       if (!ai) { out = offlinePrompt(mode, text, S); state = "offline"; }
       setText(el, out);
       if (S.autoSend) await send(el);
@@ -178,7 +181,7 @@
       detail = String(e?.message || e);
     } finally {
       status(state, detail);
-      setBusy(false, state === "done" ? "Polish with Gemini and your rules (Ctrl+P)" : `Used the built-in template. ${detail}`);
+      setBusy(false, state === "done" ? detail : `Used the built-in template. ${detail}`);
       place();
     }
   }
@@ -188,7 +191,7 @@
     btn = document.createElement("button");
     btn.className = "pp-btn";
     btn.type = "button";
-    btn.title = "Polish with Gemini and your rules (Ctrl+P)";
+    btn.title = "Analyze, write and humanize your prompt (Ctrl+P)";
     btn.textContent = "✨ Enhance";
     btn.addEventListener("mousedown", e => e.preventDefault());
     btn.addEventListener("click", () => enhance(target));

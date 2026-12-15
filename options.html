@@ -13,7 +13,7 @@
     .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px}
     label{display:block;font-weight:600;margin:12px 0 4px}
     label:first-child{margin-top:0}
-    input[type=text],input[type=password],textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--fg);background:var(--bg)}
+    input[type=text],input[type=password],select,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--fg);background:var(--bg)}
     input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     textarea{min-height:90px;resize:vertical}
     .hint{color:var(--muted);font-size:12px;margin:2px 0 0}
@@ -29,14 +29,49 @@
 </head>
 <body>
   <h1>✨ Prompt Polisher</h1>
-  <p class="hint">Write your idea in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). Gemini analyzes it, researches the topic, adds features, describes an award-winning glass design, makes it sound natural and adds your rules at the end word for word. Then it sends it for you. There are no pop-ups: the extension icon shows ✓ when Gemini polished the prompt, T when the built-in template was used, and ! if something went wrong. Hover over the icon for details.</p>
+  <p class="hint">Write your idea in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). It works in 3 steps: <b>1. analyze</b> what you typed (and research it), <b>2. write</b> a detailed prompt with an award-winning glass design, <b>3. humanize</b> it. Then it adds your rules word for word and sends it. There are no pop-ups: the icon shows 1/3, 2/3, 3/3 while it works, then ✓, T (built-in template) or ! (error). Hover over the icon for details.</p>
 
   <div class="card">
-    <label for="apiKey">Gemini API key</label>
-    <div class="keyrow">
-      <input id="apiKey" type="password" placeholder="AQ.… or AIza…" autocomplete="off" spellcheck="false">
-      <button id="toggleKey" class="secondary" type="button" aria-label="Show key">Show</button>
+    <label for="provider">AI provider</label>
+    <select id="provider">
+      <option value="gemini">Google Gemini (free key from AI Studio)</option>
+      <option value="harbor">Token Harbor (one key for GPT, Claude, Gemini, DeepSeek and more)</option>
+    </select>
+
+    <div id="geminiBox">
+      <label for="apiKey">Gemini API key</label>
+      <div class="keyrow">
+        <input id="apiKey" type="password" placeholder="AQ.… or AIza…" autocomplete="off" spellcheck="false">
+        <button class="secondary toggle" type="button" data-for="apiKey" aria-label="Show key">Show</button>
+      </div>
+      <p class="hint">Free from <b>aistudio.google.com/apikey</b>.</p>
+      <label for="model">Gemini model</label>
+      <input id="model" type="text" spellcheck="false">
     </div>
+
+    <div id="harborBox">
+      <label for="harborKey">Token Harbor API key</label>
+      <div class="keyrow">
+        <input id="harborKey" type="password" placeholder="Your Token Harbor key" autocomplete="off" spellcheck="false">
+        <button class="secondary toggle" type="button" data-for="harborKey" aria-label="Show key">Show</button>
+      </div>
+      <p class="hint">From your dashboard at <b>tokenharbor.ai</b>. Every account has a free tier on selected models.</p>
+      <label for="harborModel">Token Harbor model</label>
+      <input id="harborModel" type="text" spellcheck="false" list="harborModels">
+      <datalist id="harborModels">
+        <option value="deepseek-v4.1-flash:free"><option value="deepseek-v4-flash:free"><option value="mimo-v2.6-flash:free">
+        <option value="glm-5.3"><option value="gemini-3.8-flash"><option value="claude-sonnet-5.5"><option value="gpt-6.1-sol">
+      </datalist>
+      <p class="hint">Models ending in ":free" use the free tier. If a model isn't available, the extension picks a free one for you.</p>
+    </div>
+
+    <p class="hint">Keys save as soon as you paste them and stay only in this browser.</p>
+    <div class="actions">
+      <button id="test" type="button">Test key</button>
+      <span id="keyStatus" class="status" role="status"></span>
+    </div>
+    <p id="last" class="hint"></p>
+  </div>
     <p class="hint">Free from <b>aistudio.google.com/apikey</b>. It saves as soon as you paste it and stays only in this browser.</p>
     <div class="actions">
       <button id="test" type="button">Test key</button>
@@ -50,14 +85,11 @@
     <textarea id="rules" spellcheck="false"></textarea>
     <p class="hint">These are added word for word to the end of every prompt. If Gemini suggests a framework or library, it is removed automatically.</p>
 
-    <label class="check"><input id="research" type="checkbox"> Research the topic with Google Search first</label>
+    <label class="check"><input id="research" type="checkbox"> Research the topic first (Gemini uses live Google Search)</label>
     <label class="check"><input id="addFeatures" type="checkbox"> Add useful new features</label>
     <label class="check"><input id="glass" type="checkbox"> Glassmorphism design (frosted glass over a vivid background)</label>
     <label class="check"><input id="autoSend" type="checkbox"> Send automatically after polishing</label>
 
-    <label for="model">Model</label>
-    <input id="model" type="text" spellcheck="false">
-    <p class="hint">Default: gemini-flash-latest, which is fast and on the free tier. If your key can't use it, the extension switches to a Flash model that works.</p>
 
     <div class="actions">
       <button id="save" type="button">Save</button>

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Prompt Polisher",
-  "version": "5.2.0",
-  "description": "Press Ctrl+P: Gemini turns your idea into an award-winning, glassmorphism website brief, guarantees your rules and sends it.",
+  "version": "6.0.0",
+  "description": "Press Ctrl+P: analyzes what you typed, writes the prompt, humanizes it, enforces your rules and sends it. Works with Gemini or Token Harbor.",
   "permissions": [
     "storage"
   ],
@@ -27,7 +27,8 @@
     }
   ],
   "host_permissions": [
-    "https://generativelanguage.googleapis.com/*"
+    "https://generativelanguage.googleapis.com/*",
+    "https://tokenharbor.ai/*"
   ],
   "background": {
     "service_worker": "background.js"
