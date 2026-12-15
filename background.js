@@ -55,6 +55,8 @@ ${rules}
 
 ${s.glass ? GLASS + "\n\n" : ""}${CRAFT}
 
+Never change the topic. The site must be exactly what the user asked for: if they ask for a bill splitter, it is a bill splitter app, not a landing page about bills or a different idea. The very first sentence must name it in the user's own words.
+
 Shape of the prompt you write:
 - A short, warm opening paragraph: what to build, for whom, and the feel.
 - Then short labelled parts with plain-text labels like "Sections:", "Features:", "Look and feel:" and "Quality:", with short lines or numbered items under each.
@@ -179,6 +181,7 @@ async function enhance(mode, text) {
   const search = mode === "full" && !!s.research;
   const r = await withFallback(key, (s.model || DEFAULTS.model).trim(), m => generate(key, m, sys, text, search));
   let out = r.text.replace(/\n*Non-negotiable rules[\s\S]*$/i, "").trim();
+  if (mode === "full" && !keepsTopic(text, out)) out = `What I want: ${userAsk(text)}.\n\n${out}`;
   const bad = violations(out, s);
   if (bad.length) {
     try {

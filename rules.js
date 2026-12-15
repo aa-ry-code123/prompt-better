@@ -26,6 +26,20 @@ function rulesBlock(rules) {
   return "Non-negotiable rules (follow every one exactly):\n" + derivedRules(rules).map((r, i) => `${i + 1}. ${r}`).join("\n");
 }
 
+const STOP = new Set("make build create design develop want need please with that this from into about using for the and a an of to in on my me i its it be is are website site web page app application one simple nice good best cool modern".split(" "));
+function topicWords(text) {
+  return [...new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])].filter(w => w.length > 2 && !STOP.has(w));
+}
+function keepsTopic(text, out) {
+  const words = topicWords(text);
+  if (!words.length) return true;
+  const o = out.toLowerCase();
+  const hits = words.filter(w => o.includes(w.replace(/s$/, "")));
+  return hits.length >= Math.ceil(words.length / 2);
+}
+const userAsk = text => text.replace(/[.!?]+$/, "");
+const subject = text => userAsk(text).replace(/^(please\s+)?(can you\s+)?(make|build|create|design|develop|code|write|generate)\s+(me\s+|us\s+)?/i, "").replace(/^(a|an|the)\s+/i, m => m.toLowerCase());
+
 const KINDS = [
   { re: /split|share (the )?(bill|cost|expense)|\bbill\b|expense shar/i, app: true, name: "bill splitter", features: [
     "Add and remove people by name, starting with 2 people.",
@@ -77,9 +91,10 @@ function offlinePrompt(mode, text, s) {
   if (mode === "fix") return `${text}\n\nPlease fix this and send the complete updated code, not snippets.\n\n${rules.replace(/^Non-negotiable rules \(follow every one exactly\):/, "Keep following these rules:")}`;
   const kind = KINDS.find(k => k.re.test(text));
   const isApp = kind ? kind.app : false;
+  const ask = userAsk(text);
   const intro = isApp
-    ? `I'd like this built as a polished, single-page web app. The working ${kind.name} is the star: it sits front and centre on the first screen, ready to use straight away, not hidden below a marketing page.`
-    : "I'd like this built as a polished, single-page website that feels like a 2026 award winner, with a clear story from the first screen to the last.";
+    ? `What I want: ${ask}.\n\nPlease build exactly this, ${subject(text)}, as a polished, single-page web app. The working ${kind.name} is the star: it sits front and centre on the first screen, ready to use straight away, not hidden below a marketing page.`
+    : `What I want: ${ask}.\n\nPlease build exactly this, ${subject(text)}, as a polished, single-page website that feels like a 2026 award winner, with a clear story from the first screen to the last.`;
   const features = (kind ? kind.features : [
     "A clear hero that says what this is in one line, with one main call to action.",
     "The core feature or content front and centre, fully working.",
@@ -97,5 +112,5 @@ function offlinePrompt(mode, text, s) {
     "Never show NaN, Infinity or undefined, and produce zero console errors.",
     "Send the complete, working code in one go."
   ].map(l => `- ${l}`).join("\n");
-  return `${text}\n\n${intro}\n\nWhat it should do:\n${features}\n\nLook and feel:\n${look}\n\nQuality:\n${quality}\n\n${rules}`;
+  return `${intro}\n\nWhat it should do:\n${features}\n\nLook and feel:\n${look}\n\nQuality:\n${quality}\n- Stay on exactly this project (${subject(text)}) and don't change the topic.\n\n${rules}`;
 }

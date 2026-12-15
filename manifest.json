@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Prompt Polisher",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "description": "Press Ctrl+P: Gemini turns your idea into an award-winning, glassmorphism website brief, guarantees your rules and sends it.",
   "permissions": [
     "storage"
