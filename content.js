@@ -3,7 +3,7 @@
   window.__promptPolisher = true;
 
   let S = { ...DEFAULTS };
-  let target = null, btn = null, toast = null, toastTimer = null, busy = false;
+  let target = null, btn = null, busy = false;
   const load = () => { try { chrome.storage.local.get(DEFAULTS, s => { if (s) S = s; }); } catch {} };
   load();
   chrome.storage.onChanged.addListener(load);
@@ -41,25 +41,15 @@
     return { mode, text: clean(text) };
   }
 
-  function offline(mode, text) {
-    const list = ruleList(S.rules);
-    const all = list.join(" ").toLowerCase();
-    if (/one[- ]?page|single[- ]?page|1[- ]page/.test(all)) list.push("Everything lives on one single HTML page: sections linked by in-page anchor navigation, with no extra pages, routes or page reloads.");
-    if (/vanilla|plain|pure/.test(all)) list.push("No frameworks, libraries, CDNs, build tools, external fonts or icon packs. Use system font stacks, inline SVG and emoji.");
-    const rules = list.map((r, i) => `${i + 1}. ${r}`).join("\n");
-    if (mode === "fix") return `${text}\n\nPlease send the complete updated code, and keep following these rules:\n${rules}`;
-    const glass = S.glass ? " Use a glassmorphism look: frosted glass panels (backdrop-filter blur 12–16px with the -webkit- prefix, translucent background, thin light border, soft shadow) floating over a vivid animated gradient, with solid fallbacks and readable 4.5:1 text contrast." : "";
-    return `${text}\n\nMake it look like an award-winning 2026 website: bold fluid typography, smooth scroll-reveal animations, a bento grid for features, a sticky nav bar, a dark/light toggle and polished hover micro-interactions.${glass} Keep it fast, responsive and accessible, and send the complete, working code.\n\nNon-negotiable rules (follow every one exactly):\n${rules}`;
-  }
-
-  function ask(mode, text) {
+  function message(msg) {
     return new Promise(res => {
       const gone = { ok: false, error: "The extension was updated. Refresh this page and try again." };
       try {
-        chrome.runtime.sendMessage({ type: "enhance", mode, text }, r => res(chrome.runtime.lastError ? gone : r || { ok: false, error: "No answer from the extension." }));
+        chrome.runtime.sendMessage(msg, r => res(chrome.runtime.lastError ? gone : r || { ok: false, error: "No answer from the extension." }));
       } catch { res(gone); }
     });
   }
+  const status = (state, detail) => message({ type: "status", state, detail: detail || "" });
 
   function isEditable(el) {
     if (!el || !(el instanceof Element)) return false;
@@ -74,23 +64,49 @@
   }
   const deep = e => (e.composedPath && e.composedPath()[0]) || e.target;
   const getText = el => (el.isContentEditable ? el.innerText : el.value) || "";
+  const norm = t => t.replace(/\s+/g, " ").trim();
+  const lines = t => t.split("\n").filter(l => l.trim()).length;
+
+  function selectAll(el) {
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
   function setText(el, text) {
     el.focus();
-    if (el.isContentEditable) {
-      const sel = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      sel.removeAllRanges();
-      sel.addRange(range);
-      if (!document.execCommand("insertText", false, text)) el.innerText = text;
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-    } else {
+    if (!el.isContentEditable) {
       const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
       Object.getOwnPropertyDescriptor(proto, "value").set.call(el, text);
       el.dispatchEvent(new Event("input", { bubbles: true }));
       el.dispatchEvent(new Event("change", { bubbles: true }));
       el.setSelectionRange(text.length, text.length);
+      return;
     }
+    const good = () => norm(getText(el)) === norm(text) && lines(getText(el)) >= lines(text);
+    selectAll(el);
+    try {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", text);
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    } catch {}
+    if (good()) return;
+    selectAll(el);
+    document.execCommand("delete", false);
+    text.split("\n").forEach((line, i) => {
+      if (i) document.execCommand("insertParagraph", false);
+      if (line) document.execCommand("insertText", false, line);
+    });
+    if (!good()) {
+      el.textContent = "";
+      text.split("\n").forEach(line => {
+        const p = document.createElement("p");
+        if (line) p.textContent = line; else p.appendChild(document.createElement("br"));
+        el.appendChild(p);
+      });
+    }
+    el.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
   const SEND_SELECTORS = [
@@ -129,65 +145,40 @@
     });
   }
 
-  function showToast(msg, { undo, el, sticky, bad } = {}) {
-    clearTimeout(toastTimer);
-    toast?.remove();
-    toast = document.createElement("div");
-    toast.className = "pp-toast" + (bad ? " pp-bad" : "");
-    toast.setAttribute("role", "status");
-    const span = document.createElement("span");
-    span.textContent = msg;
-    toast.appendChild(span);
-    if (undo != null && el) {
-      const u = document.createElement("button");
-      u.type = "button";
-      u.textContent = "Undo";
-      u.addEventListener("mousedown", e => e.preventDefault());
-      u.addEventListener("click", () => { setText(el, undo); toast?.remove(); });
-      toast.appendChild(u);
-    }
-    document.documentElement.appendChild(toast);
-    if (!sticky) { const t = toast; toastTimer = setTimeout(() => t.remove(), bad ? 10000 : 6000); }
-  }
-
-  function setBusy(on) {
+  function setBusy(on, title) {
     busy = on;
     if (!btn) return;
     btn.disabled = on;
     btn.textContent = on ? "Working…" : "✨ Enhance";
+    if (title) btn.title = title;
   }
 
   async function enhance(el) {
     if (busy || !el) return;
     const raw = getText(el).trim();
-    if (raw.length < 2) return showToast("Type your prompt first, then press Ctrl+P.");
+    if (raw.length < 2) return;
+    const { mode, text } = parse(raw);
+    if (!text) return;
     setBusy(true);
+    status("working");
+    let state = "done", detail = "";
     try {
-      const { mode, text } = parse(raw);
-      if (!text) return showToast("Add your prompt after /full or /fix.");
-      let out, note, tip = "", bad = false;
+      let out, ai = false;
       if ((S.apiKey || "").trim()) {
-        showToast(mode === "full"
-          ? (S.research ? "Analyzing, researching and polishing your prompt…" : "Analyzing and polishing your prompt…")
-          : "Polishing your follow-up…", { sticky: true });
-        const r = await ask(mode, text);
-        if (r.ok) { out = r.text; note = r.fixed?.length ? `Prompt polished (removed ${r.fixed.join(", ")} to keep your rules)` : "Prompt polished"; }
-        else if (r.error === "NO_KEY") { out = offline(mode, text); note = "Rules added"; tip = " Add your Gemini API key in the extension to polish with AI."; }
-        else { out = offline(mode, text); note = "Rules added without AI"; tip = ` ${r.error.replace(/\.$/, "")}.`; bad = true; }
-      } else { out = offline(mode, text); note = "Rules added"; tip = " Add your Gemini API key in the extension to polish with AI."; }
+        const r = await message({ type: "enhance", mode, text });
+        if (r.ok) { out = r.text; ai = true; if (r.fixed?.length) detail = `Removed ${r.fixed.join(", ")} to keep your rules.`; }
+        else detail = r.error === "NO_KEY" ? "No Gemini API key is saved." : r.error;
+      } else detail = "No Gemini API key is saved.";
+      if (!ai) { out = offlinePrompt(mode, text, S); state = "offline"; }
       setText(el, out);
-      if (S.autoSend && !bad) {
-        const clicked = await send(el);
-        markSent();
-        showToast(`${note} and sent${clicked ? "" : " (pressed Enter)"}.${tip}`);
-      } else {
-        if (mode === "full") markSent();
-        showToast(`${note}.${tip} ${bad ? "Check it, then send." : "Review it, then send."}`, { undo: raw, el, bad });
-      }
+      if (S.autoSend) await send(el);
+      markSent();
     } catch (e) {
-      showToast("Something went wrong: " + (e?.message || e), { bad: true });
+      state = "error";
+      detail = String(e?.message || e);
     } finally {
-      setBusy(false);
+      status(state, detail);
+      setBusy(false, state === "done" ? "Polish with Gemini and your rules (Ctrl+P)" : `Used the built-in template. ${detail}`);
       place();
     }
   }
@@ -229,14 +220,16 @@
   window.addEventListener("resize", place);
 
   document.addEventListener("keydown", e => {
-    if (e.code !== "KeyP" || e.repeat) return;
+    if (e.code !== "KeyP") return;
     const hit = ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) || (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey);
     if (!hit) return;
     const el = deep(e);
-    if (!isEditable(el)) return;
+    const box = isEditable(el) ? root(el) : (target && target.isConnected ? target : null);
+    if (!box) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    target = root(el);
+    if (e.repeat) return;
+    target = box;
     enhance(target);
   }, true);
 })();

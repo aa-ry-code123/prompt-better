@@ -23,23 +23,8 @@ const CRAFT = `WHAT THE BEST WEBSITES OF 2025–2026 DO (Awwwards Sites of the Y
 - Performance first: aim for LCP under 2.5s, INP under 200ms and CLS under 0.1. Set width and height on media, use loading="lazy", requestAnimationFrame for animation and passive scroll listeners.
 - Accessibility and SEO: semantic landmarks, one h1, a skip link, a label for every field, visible :focus-visible rings, 4.5:1 text contrast, full keyboard use, prefers-reduced-motion switches motion off, a dark/light toggle built on CSS custom properties that starts from prefers-color-scheme, plus a meta description and Open Graph tags.`;
 
-function hardRules(s) {
-  const list = ruleList(s.rules);
-  const all = list.join(" ").toLowerCase();
-  const extra = [];
-  if (/one[- ]?page|single[- ]?page|1[- ]page/.test(all)) extra.push("Everything lives on one single HTML page: sections linked by in-page anchor navigation, with no extra pages, routes or page reloads.");
-  if (/vanilla|plain|pure/.test(all)) extra.push("No frameworks, libraries, CDNs, build tools, external fonts or icon packs (no React, Vue, Tailwind, Bootstrap, jQuery, GSAP, Three.js and so on). Use system font stacks, inline SVG and emoji.");
-  return { list, extra };
-}
-
-function rulesBlock(s) {
-  const { list, extra } = hardRules(s);
-  return "Non-negotiable rules (follow every one exactly):\n" + list.concat(extra).map((r, i) => `${i + 1}. ${r}`).join("\n");
-}
-
 function systemPrompt(mode, s) {
-  const { list, extra } = hardRules(s);
-  const rules = list.concat(extra).map((r, i) => `${i + 1}. ${r}`).join("\n");
+  const rules = derivedRules(s.rules).map((r, i) => `${i + 1}. ${r}`).join("\n");
   const voice = `Write it the way a thoughtful person would brief a skilled developer: natural, warm and specific, in the first person ("I want…", "Please make sure…"). Avoid robotic or AI-sounding filler words such as "delve", "elevate", "seamless", "robust", "cutting-edge" and "in today's world".`;
   if (mode === "fix") {
     return `The user is in an ongoing chat with an AI that is building a website for them. They have written a rough follow-up message (fixes, changes or additions). Rewrite it into one clear, polished, human-sounding message.
@@ -75,6 +60,7 @@ Shape of the prompt you write:
 - Then short labelled parts with plain-text labels like "Sections:", "Features:", "Look and feel:" and "Quality:", with short lines or numbered items under each.
 - Keep every detail the user gave (names, numbers, colours, wording) exactly.
 - Ask for complete, working code in one go.
+- If it's a tool or app (a calculator, splitter, tracker, game and so on), the working tool must sit front and centre on the first screen, ready to use, not below a marketing page. Use only the design ideas that help the tool, and list its exact inputs, formulas, rounding, edge cases and validation.
 - Don't write a rules section at the end; it is added automatically.
 - Write in the same language as the user.
 Output only the final prompt. No preamble, no markdown symbols (#, **), no quotes around it.`;
@@ -83,8 +69,7 @@ Output only the final prompt. No preamble, no markdown symbols (#, **), no quote
 const BANNED = ["React", "Next.js", "Vue", "Nuxt", "Angular", "Svelte", "Tailwind", "Bootstrap", "jQuery", "GSAP", "ScrollTrigger", "Three.js", "Lenis", "Lottie", "Swiper", "AOS", "Anime.js", "Framer Motion", "Font Awesome", "Google Fonts", "CDN", "npm", "Webpack", "Vite", "TypeScript", "Sass", "SCSS"];
 const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function violations(text, s) {
-  const { list } = hardRules(s);
-  if (!/vanilla|plain|pure/i.test(list.join(" "))) return [];
+  if (!/vanilla|plain|pure/i.test(ruleList(s.rules).join(" "))) return [];
   const found = new Set();
   for (const sentence of text.split(/(?<=[.!?\n])\s+/)) {
     if (/\b(no|not|never|without|avoid|don't|do not|instead of|rather than|zero)\b/i.test(sentence)) continue;
@@ -197,13 +182,13 @@ async function enhance(mode, text) {
   const bad = violations(out, s);
   if (bad.length) {
     try {
-      out = await generate(key, r.model, `You edit prompts so they obey these rules:\n${rulesBlock(s)}\nRemove or replace every mention of ${bad.join(", ")} with a plain HTML, CSS and JavaScript alternative. Change nothing else: keep the wording, voice, structure and every other detail. Output only the edited text, with no preamble and no rules section.`, out, false);
+      out = await generate(key, r.model, `You edit prompts so they obey these rules:\n${rulesBlock(s.rules)}\nRemove or replace every mention of ${bad.join(", ")} with a plain HTML, CSS and JavaScript alternative. Change nothing else: keep the wording, voice, structure and every other detail. Output only the edited text, with no preamble and no rules section.`, out, false);
       out = out.replace(/\n*Non-negotiable rules[\s\S]*$/i, "").trim();
     } catch {}
   }
   const tail = mode === "fix"
-    ? `Please keep following these rules:\n${rulesBlock(s).split("\n").slice(1).join("\n")}`
-    : rulesBlock(s);
+    ? `Please keep following these rules:\n${rulesBlock(s.rules).split("\n").slice(1).join("\n")}`
+    : rulesBlock(s.rules);
   return { text: `${out}\n\n${tail}`, model: r.model, fixed: bad };
 }
 
@@ -214,9 +199,30 @@ async function test(key, model) {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   const done = p => p.then(r => reply({ ok: true, ...r })).catch(e => reply({ ok: false, error: e.message }));
   if (msg?.type === "enhance") { done(enhance(msg.mode, msg.text)); return true; }
+  if (msg?.type === "status") { setStatus(_sender.tab?.id, msg.state, msg.detail); reply({ ok: true }); return; }
   if (msg?.type === "test") { done(test((msg.key || "").trim(), (msg.model || "").trim())); return true; }
 });
 
-chrome.runtime.onInstalled.addListener(d => {
-  if (d.reason === "install") chrome.runtime.openOptionsPage();
-});
+const BADGE = {
+  working: { text: "…", color: "#1a73e8" },
+  done: { text: "✓", color: "#188038" },
+  offline: { text: "T", color: "#e37400" },
+  error: { text: "!", color: "#c5221f" }
+};
+async function setStatus(tabId, state, detail) {
+  const b = BADGE[state] || BADGE.done;
+  const title = {
+    working: "Prompt Polisher: working…",
+    done: `Prompt Polisher: polished with Gemini${detail ? `. ${detail}` : ""}`,
+    offline: `Prompt Polisher: used the built-in template. ${detail}`,
+    error: `Prompt Polisher: ${detail}`
+  }[state] || "Prompt Polisher";
+  try {
+    const opts = tabId != null ? { tabId } : {};
+    await chrome.action.setBadgeBackgroundColor({ ...opts, color: b.color });
+    await chrome.action.setBadgeText({ ...opts, text: b.text });
+    await chrome.action.setTitle({ ...opts, title });
+    if (state !== "working") await chrome.storage.local.set({ lastStatus: { state, detail, at: Date.now() } });
+    if (state === "done") setTimeout(() => chrome.action.setBadgeText({ ...opts, text: "" }).catch(() => {}), 5000);
+  } catch {}
+}

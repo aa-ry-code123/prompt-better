@@ -24,7 +24,7 @@ It works on Gemini, Google AI Studio, ChatGPT, Claude and other chat sites. It u
 3. Click **Load unpacked** and choose the unzipped folder, the one with `manifest.json` in it.
 
 ## Set up (once)
-1. The settings page opens by itself. You can also click the extension's icon.
+1. Click the extension's icon (pin it from the puzzle-piece menu first).
 2. Paste a free key from **aistudio.google.com/apikey**. Both `AQ.` and `AIza` keys work. The key saves as soon as you paste it and stays only in your browser. It is never in this repo.
 3. Click **Test key**.
 4. Optional: edit your rules (one per line), or turn research, new features, the glassmorphism design or auto-send on or off.
@@ -33,7 +33,8 @@ It works on Gemini, Google AI Studio, ChatGPT, Claude and other chat sites. It u
 - **New chat:** type your idea, e.g. `bakery website with menu and order form`, and press Ctrl+P.
 - **Chat already going:** type what to fix or change and press Ctrl+P. It becomes a clear, polite follow-up that asks for the complete updated code and reminds the AI of your rules.
 - `/full …` or `/fix …` at the start of a message chooses the mode yourself.
-- If Gemini fails (for example, you've hit the free-tier limit), your rules are still added, but nothing is sent. Check the prompt, then send it yourself, or click **Undo**.
+- **No pop-ups.** The extension icon shows what happened: **✓** means Gemini polished the prompt, **T** means the built-in template was used (no key, or Gemini failed), and **!** means an error. Hover over the icon, or open settings, for details. Press Ctrl+Z in the chat box to undo.
+- **Built-in template:** without Gemini, the extension still writes a structured prompt. It recognizes bill splitters, calculators, trackers, games, portfolios and business sites, and adds the right features, a glass design, quality checks and your rules.
 - Ctrl+P is only taken over while your cursor is in a text box. Everywhere else it still prints.
 
 ## Troubleshooting

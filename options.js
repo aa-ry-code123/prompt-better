@@ -15,6 +15,11 @@ function flash(el, msg, bad, keep) {
 }
 
 chrome.storage.local.get(DEFAULTS, show);
+chrome.storage.local.get("lastStatus", ({ lastStatus: l }) => {
+  if (!l) return;
+  const what = { done: "✓ Polished with Gemini", offline: "T Used the built-in template", error: "! Something went wrong" }[l.state] || l.state;
+  $("last").textContent = `Last run (${new Date(l.at).toLocaleString()}): ${what}${l.detail ? `. ${l.detail}` : ""}`;
+});
 
 ["apiKey", "model"].forEach(f => $(f).addEventListener("input", () => {
   clearTimeout(timers["in-" + f]);

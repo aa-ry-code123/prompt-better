@@ -2,6 +2,3 @@
 .pp-btn:hover{opacity:1}
 .pp-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pp-btn:disabled{cursor:wait;opacity:.75}
-.pp-toast{position:fixed;z-index:2147483647;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;max-width:min(560px,calc(100vw - 32px));padding:11px 16px;border-radius:10px;background:#1f1f1f;color:#fff;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)}
-.pp-toast.pp-bad{background:#5c1a1a}
-.pp-toast button{flex:none;margin:0;padding:0;border:none;background:none;color:#8ab4ff;font:600 13px system-ui,sans-serif;cursor:pointer}

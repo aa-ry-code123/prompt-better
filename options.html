@@ -29,7 +29,7 @@
 </head>
 <body>
   <h1>✨ Prompt Polisher</h1>
-  <p class="hint">Write your idea in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). Gemini analyzes it, researches the topic, adds features, describes an award-winning glass design, makes it sound natural and adds your rules at the end word for word. Then it sends it for you.</p>
+  <p class="hint">Write your idea in any chat box and press <kbd>Ctrl</kbd>+<kbd>P</kbd> (<kbd>⌘</kbd>+<kbd>P</kbd> on Mac). Gemini analyzes it, researches the topic, adds features, describes an award-winning glass design, makes it sound natural and adds your rules at the end word for word. Then it sends it for you. There are no pop-ups: the extension icon shows ✓ when Gemini polished the prompt, T when the built-in template was used, and ! if something went wrong. Hover over the icon for details.</p>
 
   <div class="card">
     <label for="apiKey">Gemini API key</label>
@@ -42,6 +42,7 @@
       <button id="test" type="button">Test key</button>
       <span id="keyStatus" class="status" role="status"></span>
     </div>
+    <p id="last" class="hint"></p>
   </div>
 
   <div class="card">
